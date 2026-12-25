@@ -9,7 +9,8 @@ from ``std.utils.numerics``) or by name (``std.bit``):
   or SIMD; each returns a ``Bool`` for each lane. Mojo classifies an integer as a finite number, as converting it to
   a float first would;
 - ``nextafter(x, y)`` keeps its name, for two floating-point operands of one type;
-- ``rcp(x)`` is ``recip(x)`` (``1 / x``) and ``tgamma(x)`` is ``gamma(x)``, for a floating-point operand;
+- ``rcp(x)`` is ``recip(x)`` (``1 / x``), ``tgamma(x)`` is ``gamma(x)`` and Metal's and Slang's ``fabs(x)`` is
+  ``abs(x)``, for a floating-point operand;
 - ``nan()`` is ``nan[dtype]()`` of the floating-point type the context expects, ``Float32`` by default; OpenCL C's
   ``nan(nancode)``, whose payload Mojo cannot set, is left to the foreign-call refusal;
 - ``clz(x)`` and ``ctz(x)`` are ``count_leading_zeros(x)`` and ``count_trailing_zeros(x)`` of ``std.bit``, for a
@@ -20,9 +21,10 @@ from ``std.utils.numerics``) or by name (``std.bit``):
   arithmetic shift for a signed product) and narrowed back. For two 64-bit scalars it is ``std.math.mulhi``, which
   Mojo defines only for scalar ``Int64`` and ``UInt64``.
 
-Any other operand type, such as a boolean operand of ``isnan``, a 64-bit ``clz`` or a float ``mulhi``, gets
-``None``. ``clz``, ``ctz``, ``rcp``, ``tgamma`` and ``nan`` are not Mojo functions, so such a call is refused by the
-foreign-call check; ``isnan`` and the other names Mojo shares are refused here instead, by :class:`MojoRefusal`.
+Any other operand type, such as a boolean operand of ``isnan``, a 64-bit ``clz``, a float ``mulhi`` or an integer
+``fabs``, gets ``None``. ``clz``, ``ctz``, ``rcp``, ``tgamma``, ``fabs`` and ``nan`` are not Mojo functions, so such a
+call is refused by the foreign-call check; ``isnan`` and the other names Mojo shares are refused here instead, by
+:class:`MojoRefusal`.
 """
 
 from __future__ import annotations
@@ -54,7 +56,7 @@ _NAN_DTYPES = {
 }
 
 _SAME_NAME = frozenset({"isnan", "isinf", "isfinite"})
-_FLOAT_RENAMES = {"rcp": "recip", "tgamma": "gamma"}
+_FLOAT_RENAMES = {"rcp": "recip", "tgamma": "gamma", "fabs": "abs"}
 _BIT_COUNTS = {"clz": "count_leading_zeros", "ctz": "count_trailing_zeros"}
 
 MOJO_NUMERIC_FUNCTIONS = frozenset(

@@ -1,9 +1,9 @@
 """Mojo output for CrossGL's numeric built-ins, scalar atomic loads and stores, and conditions with side effects.
 
-The classifications, ``nextafter``, ``rcp``, ``tgamma``, ``nan``, ``clz``, ``ctz`` and ``mulhi`` become functions of
-Mojo's ``std.math`` and ``std.bit``; ``atomicLoad`` and ``atomicStore`` become std.atomic's static ``Atomic`` load
-and store; and an ``if``, loop or assignment target whose expression increments or assigns writes those side effects
-to a prelude instead of being refused.
+The classifications, ``nextafter``, ``rcp``, ``tgamma``, ``fabs``, ``nan``, ``clz``, ``ctz`` and ``mulhi`` become
+functions of Mojo's ``std.math`` and ``std.bit``; ``atomicLoad`` and ``atomicStore`` become std.atomic's static
+``Atomic`` load and store; and an ``if``, loop or assignment target whose expression increments or assigns writes
+those side effects to a prelude instead of being refused.
 """
 
 from __future__ import annotations
@@ -44,6 +44,10 @@ CASES = {
         "vec3 w = vec3(a, 1.0, 2.0); vec3 r = rcp(w) + nextafter(w, vec3(0.0)) + tgamma(w);"
         " float n = nextafter(a, 1.0) + rcp(a) + tgamma(a) + nan(); double dn = nan();"
         " outp[i] = int(r.x + n + float(dn));"
+    ),
+    "absolute_values": (
+        "vec3 w = vec3(a, -1.0, 2.0); vec3 r = fabs(w); double x = double(a);"
+        " float f = fabs(a) + float(fabs(x)); outp[i] = int(r.x + f);"
     ),
     "bit_counts": (
         "int c = clz(u) + clz(k); uint d = ctz(k) + ctz(u); uvec2 cv = clz(uvec2(u, 3u));"
@@ -126,6 +130,14 @@ def test_float_functions_use_mojo_names_and_nan_takes_the_context_type(tmp_path)
     assert "nan[DType.float32]()" in code
     assert "var dn: Float64 = Float64(nan[DType.float64]())" in code
     assert "rcp(" not in code and "tgamma(" not in code
+
+
+def test_fabs_of_a_floating_point_operand_is_mojo_abs(tmp_path):
+    code = translate(tmp_path, CASES["absolute_values"])
+
+    assert "var r: SIMD[DType.float32, 4] = abs(w)" in code
+    assert "var f: Float32 = (abs(a) + Float32(abs(x)))" in code
+    assert "fabs(" not in code
 
 
 def test_per_lane_built_in_results_are_operands_of_the_operand_type(tmp_path):
@@ -251,6 +263,7 @@ def test_an_assignment_target_with_an_increment_evaluates_it_once(tmp_path):
         ("uint64_t w = uint64_t(u); uint64_t c = clz(w); outp[i] = int(c);", "clz"),
         ("float n = nan(3u); outp[i] = int(n);", "nan"),
         ("float r = rcp(k); outp[i] = int(r);", "rcp"),
+        ("int r = fabs(k); outp[i] = r;", "fabs"),
     ],
 )
 def test_operands_of_crossgl_only_names_are_refused_as_foreign_calls(
